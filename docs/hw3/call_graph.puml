@@ -1,0 +1,122 @@
+@startuml
+title Bank App - Method Call Graph
+skinparam shadowing false
+skinparam arrowColor #444444
+skinparam nodesep 18
+skinparam ranksep 30
+left to right direction
+
+package "com.bankapp" {
+  rectangle "BankApp.main(String[])" as main
+  rectangle "BankApp.runMenu(Scanner, PrintStream, Account)" as runMenu
+}
+
+package "com.bankapp.account" {
+  rectangle "Account.Account(User, Database)" as accountCtor
+  rectangle "Account.getUser()" as getUser
+  rectangle "Account.getBalance()" as getBalance
+  rectangle "Account.setBalance(double)" as setBalance
+  rectangle "Account.saveTransaction(double, String)" as saveTransaction
+  rectangle "Account.printStatement()" as printStatementNoArg
+  rectangle "Account.printStatement(PrintStream)" as printStatement
+  rectangle "User.User(String, String)" as userCtor
+  rectangle "User.getName()" as userName
+}
+
+package "com.bankapp.operation" {
+  rectangle "Deposit.Deposit(Account)" as depositCtor
+  rectangle "Deposit.execute(double)" as depositExecute
+  rectangle "Withdrawal.Withdrawal(Account)" as withdrawalCtor
+  rectangle "Withdrawal.execute(double)" as withdrawalExecute
+}
+
+package "com.bankapp.db" {
+  rectangle "Database.Database()" as databaseCtor
+  rectangle "Database.createTransactionTable()" as createTable
+  rectangle "Database.getConnection()" as getConnection
+  rectangle "Database.isConnected()" as isConnected
+  rectangle "Database.isTableCreated(String)" as isTableCreated
+  rectangle "Database.close()" as databaseClose
+}
+
+package "com.bankapp.utils" {
+  rectangle "DateUtils.formatDate(Timestamp)" as formatDate
+}
+
+package "JDK / JDBC" {
+  rectangle "Double.isFinite(double)" as isFinite
+  rectangle "Scanner.Scanner(String)" as scannerCtor
+  rectangle "Scanner.nextInt()" as nextInt
+  rectangle "Scanner.nextDouble()" as nextDouble
+  rectangle "DriverManager.getConnection(String, String, String)" as driverManager
+  rectangle "Connection.prepareStatement(String)" as prepareStatement
+  rectangle "Connection.createStatement()" as createStatement
+  rectangle "Connection.close()" as connectionClose
+  rectangle "Connection.isClosed()" as isClosed
+  rectangle "Connection.getMetaData()" as getMetaData
+  rectangle "PreparedStatement.executeUpdate()" as executeUpdate
+  rectangle "Statement.executeQuery(String)" as executeQuery
+  rectangle "Statement.execute(String)" as execute
+  rectangle "ResultSet.next()" as resultSetNext
+  rectangle "ResultSet.getTimestamp(String)" as resultSetTimestamp
+  rectangle "ResultSet.getString(String)" as resultSetString
+  rectangle "ResultSet.getDouble(String)" as resultSetDouble
+  rectangle "Timestamp.toLocalDateTime()" as toLocalDateTime
+  rectangle "PrintStream.println(String)" as println
+}
+
+main --> databaseCtor
+main --> userCtor
+main --> accountCtor
+main --> scannerCtor
+main --> runMenu
+
+runMenu --> depositCtor
+runMenu --> withdrawalCtor
+runMenu --> getUser
+runMenu --> nextInt
+runMenu --> nextDouble
+runMenu --> depositExecute
+runMenu --> withdrawalExecute
+runMenu --> printStatement
+runMenu --> println
+
+getUser --> userName
+
+depositExecute --> isFinite
+depositExecute --> getBalance
+depositExecute --> setBalance
+depositExecute --> saveTransaction
+
+withdrawalExecute --> isFinite
+withdrawalExecute --> getBalance
+withdrawalExecute --> setBalance
+withdrawalExecute --> saveTransaction
+
+saveTransaction --> getConnection
+saveTransaction --> prepareStatement
+saveTransaction --> executeUpdate
+
+printStatementNoArg --> printStatement
+printStatement --> getConnection
+printStatement --> createStatement
+printStatement --> executeQuery
+printStatement --> resultSetNext
+printStatement --> resultSetTimestamp
+printStatement --> resultSetString
+printStatement --> resultSetDouble
+printStatement --> formatDate
+printStatement --> println
+
+databaseCtor --> driverManager
+databaseCtor --> createTable
+createTable --> createStatement
+createTable --> execute
+isTableCreated --> isConnected
+isTableCreated --> getConnection
+isTableCreated --> getMetaData
+isConnected --> isClosed
+databaseClose --> connectionClose
+
+formatDate --> toLocalDateTime
+@enduml

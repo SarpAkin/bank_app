@@ -1,0 +1,111 @@
+@startuml
+title Bank App - HW3 Mock Objects and Stubbed Behaviors
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+skinparam nodesep 24
+skinparam ranksep 36
+
+class "Account «mock»" as AccountMock {
+  + getBalance() : double
+  + getUser() : User
+  + saveTransaction(amount, type) : boolean
+  + setBalance(balance) : void
+  + printStatement(out) : void
+}
+note right of AccountMock
+  Primary mock object 1
+  when(...).thenReturn(...) behaviors:
+  1. when(getBalance()).thenReturn(0.0)
+  2. when(getBalance()).thenReturn(100.0, 40.0)
+  3. when(getUser()).thenReturn(user)
+  4. when(saveTransaction(75.0, "Deposit")).thenReturn(true)
+  5. when(saveTransaction(40.0, "Withdrawal")).thenReturn(true)
+  6. when(saveTransaction(anyDouble(), anyString())).thenReturn(false)
+
+  verify(): setBalance, saveTransaction, never(), times()
+end note
+
+class "Database «mock»" as DatabaseMock {
+  + getConnection() : Connection
+  + isConnected() : boolean
+  + isTableCreated(name) : boolean
+  + close() : void
+}
+note right of DatabaseMock
+  Primary mock object 2
+  when(...).thenReturn(...) behaviors:
+  1. when(getConnection()).thenReturn(connection)
+  2. when(isConnected()).thenReturn(true)
+  3. when(isConnected()).thenReturn(false)
+  4. when(isTableCreated("TRANSACTION")).thenReturn(true)
+  5. when(isTableCreated("ACCOUNTS")).thenReturn(false)
+
+  verify(): getConnection()
+end note
+
+class "ResultSet «mock»" as ResultSetMock {
+  + next() : boolean
+  + getTimestamp(column) : Timestamp
+  + getString(column) : String
+  + getDouble(column) : double
+}
+note right of ResultSetMock
+  Primary mock object 3
+  when(...).thenReturn(...) behaviors:
+  1. when(next()).thenReturn(false)
+  2. when(next()).thenReturn(true, false)
+  3. when(next()).thenReturn(true, true, false)
+  4. when(getTimestamp("date")).thenReturn(TIMESTAMP)
+  5. when(getString("type")).thenReturn("Deposit")
+  6. when(getString("type")).thenReturn("Withdrawal", "Transfer")
+  7. when(getDouble("amount")).thenReturn(100.0, 30.0)
+
+  verify(): close()
+end note
+
+class "Connection «mock»" as ConnectionMock {
+  + prepareStatement(sql) : PreparedStatement
+  + createStatement() : Statement
+  + close() : void
+}
+class "PreparedStatement «mock»" as PreparedMock {
+  + setTimestamp(index, value) : void
+  + setDouble(index, value) : void
+  + setString(index, value) : void
+  + executeUpdate() : int
+  + close() : void
+}
+class "Statement «mock»" as StatementMock {
+  + executeQuery(sql) : ResultSet
+  + close() : void
+}
+class "PrintStream «mock»" as OutMock {
+  + println(text) : void
+  + print(text) : void
+}
+class "User «mock»" as UserMock {
+  + getName() : String
+}
+
+AccountMock ..> UserMock : getUser()
+ConnectionMock ..> PreparedMock : prepareStatement()
+ConnectionMock ..> StatementMock : createStatement()
+StatementMock ..> ResultSetMock : executeQuery()
+
+note right of OutMock
+  verify() examples (10+ verify calls in the suite):
+  verify(out).println("Deposit of 100.0 successful.")
+  verify(out).print("Enter the amount to deposit: ")
+  verify(out).println("Exiting the application. Goodbye!")
+  verify(out).println("Invalid option, please try again.")
+  verify(account).printStatement(out)
+  verify(out, times(3)).println("Welcome, Alice!")
+end note
+
+legend bottom
+  Primary mock objects: 3 (Account, Database, ResultSet), each with 5+ when/thenReturn stubs
+  Supporting mocks: Connection, PreparedStatement, Statement, PrintStream, User
+  Test classes: 3
+  JUnit tests with mock objects: 47 (requirement: 40)
+endlegend
+@enduml

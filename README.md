@@ -58,17 +58,19 @@ mvn test
 
 ## Tests (JUnit 5)
 
-`mvn test` runs the three JUnit 5 test suites (84 tests in total):
+`mvn test` runs the four JUnit 5 test suites (131 tests in total):
 
 | Suite | Test classes | Covers |
 |---|---|---|
 | `OperationsTestSuite` | `DepositTest`, `WithdrawalTest`, `OperationTest`, `BankAppTest` | Deposit/withdrawal rules, the Operation contract, the interactive menu |
 | `CoreTestSuite` | `AccountTest`, `UserTest`, `DatabaseTest`, `DateUtilsTest` | Account and statement, User, the H2 database wrapper, date formatting |
 | `Hw2TestSuite` | `WithdrawalBasisPathTest`, `AccountStatementBasisPathTest`, `BankAppDecisionTableTest` | Basis path (white-box) tests and the decision table of the menu |
+| `IntegrationTestSuite` | `OperationAccountIntegrationTest`, `AccountDatabaseIntegrationTest`, `BankAppAccountIntegrationTest` | HW3 pair-wise integration tests with Mockito mock objects (47 tests) |
 
 Mutation testing (HW2): `mutation/mutants/M01..M10` hold ten mutants of `Withdrawal.java`.
 `bash mutation/run-mutants.sh` (or `mutation\run-mutants.ps1` on Windows) runs `WithdrawalTest`
 against each mutant and reports which ones are killed. Flowcharts are in `docs/hw2/flowcharts`.
+HW3 integration test diagrams are in `docs/hw3/` (`call_graph.puml`, `pairwise_integration.puml`, `mock_objects.puml`).
 
 Run a single suite or class:
 

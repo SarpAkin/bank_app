@@ -1,0 +1,93 @@
+@startuml
+title Bank App - Pair-wise Integration Test Design
+skinparam shadowing false
+skinparam arrowColor #444444
+skinparam componentStyle rectangle
+skinparam nodesep 20
+skinparam ranksep 40
+
+package "System under test (real classes)" {
+  rectangle "BankApp\n(menu loop)" as BankApp
+  rectangle "Deposit\n(operation)" as Deposit
+  rectangle "Withdrawal\n(operation)" as Withdrawal
+  rectangle "Account\n(balance + statement)" as Account
+  rectangle "Database\n(H2 wrapper)" as Database
+  rectangle "User\n(holder)" as User
+  rectangle "DateUtils\n(formatting)" as DateUtils
+}
+
+package "Mock objects (Mockito)" {
+  rectangle "Account (mock)" as MockAccount
+  rectangle "Database (mock)" as MockDatabase
+  rectangle "Connection (mock)" as MockConnection
+  rectangle "PreparedStatement (mock)" as MockPrepared
+  rectangle "Statement / ResultSet (mock)" as MockResultSet
+  rectangle "PrintStream (mock)" as MockOut
+  rectangle "User (mock)" as MockUser
+}
+
+package "HW3 integration tests" {
+  rectangle "OperationAccountIntegrationTest\n15 tests" as T1
+  rectangle "AccountDatabaseIntegrationTest\n16 tests" as T2
+  rectangle "BankAppAccountIntegrationTest\n16 tests" as T3
+}
+
+BankApp --> Deposit : creates
+BankApp --> Withdrawal : creates
+BankApp --> Account : getUser / printStatement
+Deposit --> Account
+Withdrawal --> Account
+Account --> Database
+Account --> User
+Account --> DateUtils
+
+T1 --> Deposit
+T1 --> Withdrawal
+T1 --> Account
+T1 ..> MockAccount : stubs / verifies
+
+T2 --> Account
+T2 --> Database
+T2 ..> MockDatabase : stubs / verifies
+T2 ..> MockConnection
+T2 ..> MockPrepared
+T2 ..> MockResultSet
+
+T3 --> BankApp
+T3 --> Deposit
+T3 --> Withdrawal
+T3 --> Account
+T3 ..> MockAccount : stubs / verifies
+T3 ..> MockUser
+T3 ..> MockOut
+
+note bottom of T1
+  P1: Deposit / Withdrawal to Account
+  Cases: 15
+  - deposit balance updates (4)
+  - deposit validation (5)
+  - withdrawal balance updates (3)
+  - withdrawal validation (3)
+end note
+
+note bottom of T2
+  P2: Account to Database / JDBC
+  P3: Account to User
+  P4: Account to DateUtils
+  Cases: 16
+  - saveTransaction SQL binding (8)
+  - printStatement rendering (8)
+end note
+
+note bottom of T3
+  P5: BankApp to Account
+  P6: BankApp to Deposit / Withdrawal
+  P7: BankApp to PrintStream
+  Cases: 16
+  - menu render / options (2)
+  - deposit through menu (6)
+  - withdrawal through menu (4)
+  - statement / exit / loop (4)
+end note
+
+@enduml
