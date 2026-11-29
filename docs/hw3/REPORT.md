@@ -19,7 +19,6 @@ date: "2026-11-26"
 > ``` 
 -->
 
-
 # 1. Introduction
 
 This report documents the integration-testing work for the `bank_app` project, a
@@ -35,7 +34,7 @@ layered design:
 | Utilities   | `DateUtils`                                              | Timestamp formatting for statements                              |
 | Exceptions  | `InvalidAmountException`, `InsufficientBalanceException` | Domain errors                                                    |
 
-The goal of the assignment was to design integration tests using mock objects. Tests use JUnit 5  and Mockito.
+The goal of the assignment was to design integration tests using mock objects. Tests use JUnit 5 and Mockito.
 
 # 2. Method Call Graph
 
@@ -70,37 +69,33 @@ The main call chains are:
 Pair-wise integration tests combine two classes at a time. The class that owns the behaviour under test is kept real,
 its peers are replaced by mock objects.
 
-| ID  | Pair under test                      | Integration test class            |
-| --- | ------------------------------------ | --------------------------------- |
-| P1  | `Deposit` / `Withdrawal` ↔ `Account` | `OperationAccountIntegrationTest` |
-| P2  | `Account` ↔ `Database` / JDBC        | `AccountDatabaseIntegrationTest`  |
-| P3  | `Account` ↔ `User`                   | `AccountDatabaseIntegrationTest`  |
-| P4  | `Account` ↔ `DateUtils`              | `AccountDatabaseIntegrationTest`  |
-| P5  | `BankApp` ↔ `Account`                | `BankAppAccountIntegrationTest`   |
-| P6  | `BankApp` ↔ `Deposit` / `Withdrawal` | `BankAppAccountIntegrationTest`   |
-| P7  | `BankApp` ↔ `PrintStream`            | `BankAppAccountIntegrationTest`   |
-
-![Figure 2 — Pair-wise integration test design](pairwise_integration.png){width=100%}
+| ID  | Pair under test                      | Real classes                      | Mocked collaborators                                            | Integration test class            |
+| --- | ------------------------------------ | --------------------------------- | --------------------------------------------------------------- | --------------------------------- |
+| P1  | `Deposit` / `Withdrawal` ↔ `Account` | `Deposit`, `Withdrawal`           | `Account`                                                       | `OperationAccountIntegrationTest` |
+| P2  | `Account` ↔ `Database` / JDBC        | `Account`                         | `Database`, `Connection`, `PreparedStatement`, `Statement`, `ResultSet` | `AccountDatabaseIntegrationTest`  |
+| P3  | `Account` ↔ `User`                   | `Account`, `User`                 | `Database` / JDBC                                               | `AccountDatabaseIntegrationTest`  |
+| P4  | `Account` ↔ `DateUtils`              | `Account`, `DateUtils`            | `Database` / JDBC                                               | `AccountDatabaseIntegrationTest`  |
+| P5  | `BankApp` ↔ `Account`                | `BankApp`                         | `Account`, `User`                                               | `BankAppAccountIntegrationTest`   |
+| P6  | `BankApp` ↔ `Deposit` / `Withdrawal` | `BankApp`, `Deposit`, `Withdrawal` | `Account`                                                      | `BankAppAccountIntegrationTest`   |
+| P7  | `BankApp` ↔ `PrintStream`            | `BankApp`                         | `PrintStream`                                                   | `BankAppAccountIntegrationTest`   |
 
 ## 3.1 Test cases per integration suite
 
-| Integration test class            | Pair(s)        | Number of cases |
-| --------------------------------- | -------------- | --------------- |
-| `OperationAccountIntegrationTest` | P1             | 15              |
-| `AccountDatabaseIntegrationTest`  | P2, P3, P4     | 16              |
-| `BankAppAccountIntegrationTest`   | P3, P5, P6, P7 | 16              |
-| **Total**                         |                | **47**          |
+| Integration test class            | Pair(s)    | Number of cases |
+| --------------------------------- | ---------- | --------------- |
+| `OperationAccountIntegrationTest` | P1         | 15              |
+| `AccountDatabaseIntegrationTest`  | P2, P3, P4 | 16              |
+| `BankAppAccountIntegrationTest`   | P5, P6, P7 | 16              |
+| **Total**                         |            | **47**          |
 
 The assignment requires at least 20 cases; the suite contains **47 integration
-test cases**, all running against mock collaborators.
+test cases**, and every one of them uses at least one mock object.
 
 # 4. Mock Objects
 
 Three primary mock objects are used. Each one handles at least five
 `when(...).thenReturn(...)` behaviours, as required. Five additional mock objects
 support the JDBC and console boundaries.
-
-![Figure 3 — Mock objects and their stubbed behaviours](mock_objects.png){width=100%}
 
 ## 4.1 Primary mock objects (5+ behaviours each)
 
@@ -109,7 +104,7 @@ support the JDBC and console boundaries.
 | #   | Stub                                                                        |
 | --- | --------------------------------------------------------------------------- |
 | 1   | `when(account.getBalance()).thenReturn(0.0)`                                |
-| 2   | `when(account.getBalance()).thenReturn(100.0, 40.0)`                        |
+| 2   | `when(account.getBalance()).thenReturn(100.0)`                              |
 | 3   | `when(account.getUser()).thenReturn(user)`                                  |
 | 4   | `when(account.saveTransaction(75.0, "Deposit")).thenReturn(true)`           |
 | 5   | `when(account.saveTransaction(40.0, "Withdrawal")).thenReturn(true)`        |
@@ -127,15 +122,15 @@ support the JDBC and console boundaries.
 
 ### ResultSet mock — 7 stubbed behaviours
 
-| #   | Stub                                                                     |
-| --- | ------------------------------------------------------------------------ |
-| 1   | `when(resultSet.next()).thenReturn(false)`                               |
-| 2   | `when(resultSet.next()).thenReturn(true, false)`                         |
-| 3   | `when(resultSet.next()).thenReturn(true, true, false)`                   |
-| 4   | `when(resultSet.getTimestamp("date")).thenReturn(TIMESTAMP)`             |
-| 5   | `when(resultSet.getString("type")).thenReturn("Deposit")`                |
-| 6   | `when(resultSet.getString("type")).thenReturn("Withdrawal", "Transfer")` |
-| 7   | `when(resultSet.getDouble("amount")).thenReturn(100.0, 30.0)`            |
+| #   | Stub                                                                      |
+| --- | ------------------------------------------------------------------------- |
+| 1   | `when(resultSet.next()).thenReturn(false)`                                |
+| 2   | `when(resultSet.next()).thenReturn(true, false)`                          |
+| 3   | `when(resultSet.next()).thenReturn(true, true, false)`                    |
+| 4   | `when(resultSet.getTimestamp("date")).thenReturn(TIMESTAMP)`              |
+| 5   | `when(resultSet.getString("type")).thenReturn("Deposit")`                 |
+| 6   | `when(resultSet.getString("type")).thenReturn("Deposit", "Withdrawal")`   |
+| 7   | `when(resultSet.getDouble("amount")).thenReturn(100.0, 30.0)`             |
 
 ## 4.2 Supporting mock objects
 
